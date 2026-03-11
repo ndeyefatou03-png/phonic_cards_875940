@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phonics Flashcards</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Nunito', sans-serif; background: #1a1a2e; min-height: 100vh; }
+#top-bar {
+  position: fixed; top: 0; left: 0; right: 0; height: 52px;
+  background: rgba(26,26,46,0.97);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px; z-index: 200;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+#top-title { color: white; font-size: 16px; font-weight: 900; opacity: 0.85; }
+#top-right { display: flex; align-items: center; gap: 12px; }
+#counter { color: rgba(255,255,255,0.5); font-size: 13px; font-weight: 700; }
+#list-toggle-btn {
+  background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.2);
+  color: white; border-radius: 8px; padding: 6px 14px;
+  font-size: 12px; font-weight: 700; cursor: pointer; font-family: 'Nunito', sans-serif;
+}
+#list-toggle-btn.open { background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.4); }
+#progress-bar-wrap { position: fixed; top: 52px; left: 0; right: 0; height: 3px; background: rgba(255,255,255,0.08); z-index: 200; }
+#progress-bar { height: 100%; transition: width 0.3s ease; }
+#layout { display: flex; padding-top: 55px; min-height: 100vh; }
+#list-panel {
+  width: 300px; flex-shrink: 0;
+  background: #111128; border-right: 1px solid rgba(255,255,255,0.07);
+  height: calc(100vh - 55px); position: sticky; top: 55px;
+  overflow-y: auto; display: none; flex-direction: column;
+}
+#list-panel.open { display: flex; }
+#list-header {
+  padding: 12px 14px 10px; border-bottom: 1px solid rgba(255,255,255,0.07);
+  position: sticky; top: 0; background: #111128; z-index: 10;
+}
+#list-search {
+  width: 100%; background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.12); border-radius: 8px;
+  color: white; padding: 7px 12px; font-size: 13px;
+  font-family: 'Nunito', sans-serif; outline: none; margin-bottom: 8px;
+}
+#list-search::placeholder { color: rgba(255,255,255,0.3); }
+#list-actions { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.la-btn {
+  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.6); border-radius: 6px; padding: 4px 9px;
+  font-size: 11px; font-weight: 700; cursor: pointer; font-family: 'Nunito', sans-serif;
+  white-space: nowrap;
+}
+.la-btn:hover { background: rgba(255,255,255,0.14); color: white; }
+#sel-count { font-size: 11px; color: rgba(255,255,255,0.3); margin-left: auto; white-space: nowrap; }
+.lg { padding: 2px 0; }
+.lg-hdr {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px 3px;
+}
+.g-ltr { font-size: 18px; font-weight: 900; font-family: Georgia, serif; }
+.g-typ { font-size: 9px; font-weight: 800; letter-spacing: 1px; color: rgba(255,255,255,0.3); }
+.g-tog {
+  margin-left: auto; font-size: 11px; color: rgba(255,255,255,0.4);
+  cursor: pointer; padding: 2px 7px; border-radius: 4px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.g-tog:hover { background: rgba(255,255,255,0.1); color: white; }
+.lr {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 14px 5px 24px; cursor: pointer;
+  border-radius: 6px; margin: 0 5px; transition: background 0.1s;
+}
+.lr:hover { background: rgba(255,255,255,0.05); }
+.lr.cur { background: rgba(255,255,255,0.1); }
+.lr input[type=checkbox] { width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; accent-color: #aaa; }
+.lr-emoji { font-size: 18px; flex-shrink: 0; }
+.lr-word { font-size: 13px; font-weight: 700; flex: 1; }
+.lr-jp { font-size: 11px; color: rgba(255,255,255,0.35); white-space: nowrap; }
+.lr-play { background: none; border: none; color: rgba(255,255,255,0.25); font-size: 13px; cursor: pointer; padding: 2px 4px; flex-shrink: 0; }
+.lr-play:hover { color: white; }
+#start-btn-wrap {
+  padding: 10px 14px; border-top: 1px solid rgba(255,255,255,0.07);
+  position: sticky; bottom: 0; background: #111128;
+}
+#start-btn {
+  width: 100%; padding: 11px; font-size: 14px; font-weight: 900;
+  border: none; border-radius: 10px; cursor: pointer;
+  font-family: 'Nunito', sans-serif; background: white; color: #1a1a2e;
+}
+#start-btn:hover { opacity: 0.9; }
+#card-view {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 20px; min-height: calc(100vh - 55px);
+}
+#empty-msg { color: rgba(255,255,255,0.3); font-size: 15px; text-align: center; padding: 20px; display: none; }
+.cw { width: 100%; max-width: 460px; height: 330px; perspective: 1200px; cursor: pointer; }
+.ci {
+  width: 100%; height: 100%; position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.4,0.2,0.2,1);
+}
+.ci.flipped { transform: rotateY(180deg); }
+.cf {
+  position: absolute; inset: 0;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border-radius: 26px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 28px; box-shadow: 0 16px 50px rgba(0,0,0,0.5);
+}
+#cf { background: white; }
+#fe { font-size: 100px; line-height: 1; }
+#fl { font-size: 58px; font-weight: 900; font-family: Georgia, serif; line-height: 1; margin-top: 8px; }
+.th { position: absolute; bottom: 16px; font-size: 11px; color: #bbb; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+#cb { background: white; transform: rotateY(180deg); }
+#bb { position: absolute; top: 16px; left: 20px; font-size: 24px; font-weight: 900; font-family: Georgia, serif; }
+#bl { font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 5px; opacity: 0.6; }
+#bw { font-size: 48px; font-weight: 900; font-family: Georgia, serif; letter-spacing: 2px; margin-bottom: 3px; }
+#bi { font-size: 16px; font-family: monospace; color: #888; margin-bottom: 8px; }
+#bj { font-size: 18px; color: #666; font-weight: 700; margin-bottom: 13px; }
+#sb { border: none; border-radius: 50px; padding: 8px 20px; font-size: 13px; font-weight: 800; cursor: pointer; font-family: 'Nunito', sans-serif; color: white; }
+#sb:hover { opacity: 0.85; }
+#controls { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
+.nb {
+  background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.2);
+  color: white; border-radius: 50%; width: 48px; height: 48px; font-size: 18px;
+  cursor: pointer; transition: all 0.15s;
+  display: flex; align-items: center; justify-content: center;
+}
+.nb:hover { background: rgba(255,255,255,0.2); }
+.nb:disabled { opacity: 0.2; cursor: default; }
+#flip-btn {
+  background: white; color: #1a1a2e; border: none; border-radius: 50px;
+  padding: 12px 32px; font-size: 15px; font-weight: 900;
+  cursor: pointer; font-family: 'Nunito', sans-serif;
+  box-shadow: 0 4px 18px rgba(255,255,255,0.15);
+}
+#flip-btn:hover { transform: scale(1.04); }
+#bottom-bar { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; justify-content: center; }
+.ob {
+  background: rgba(255,255,255,0.08); border: 1.5px solid rgba(255,255,255,0.18);
+  color: rgba(255,255,255,0.65); border-radius: 50px;
+  padding: 7px 14px; font-size: 12px; font-weight: 700;
+  cursor: pointer; font-family: 'Nunito', sans-serif; transition: all 0.15s;
+}
+.ob:hover { background: rgba(255,255,255,0.15); color: white; }
+.ob.on { background: rgba(255,255,255,0.18); color: white; border-color: rgba(255,255,255,0.4); }
+#spd {
+  background: rgba(255,255,255,0.08); border: 1.5px solid rgba(255,255,255,0.15);
+  color: rgba(255,255,255,0.6); border-radius: 8px;
+  padding: 7px 9px; font-size: 12px; font-weight: 700;
+  font-family: 'Nunito', sans-serif; cursor: pointer;
+}
+#kh { margin-top: 10px; color: rgba(255,255,255,0.2); font-size: 11px; text-align: center; }
+@media (max-width: 640px) {
+  #list-panel { width: 100%; position: fixed; top: 55px; left: 0; height: calc(100vh - 55px); z-index: 150; }
+  .cw { height: 270px; } #fe { font-size: 80px; } #bw { font-size: 36px; }
+}
+</style>
+</head>
+<body>
+<div id="top-bar">
+  <div id="top-title">📖 Phonics Flashcards</div>
+  <div id="top-right">
+    <div id="counter">– / –</div>
+    <button id="list-toggle-btn" onclick="togglePanel()">☰ 一覧</button>
+  </div>
+</div>
+<div id="progress-bar-wrap"><div id="progress-bar"></div></div>
+<div id="layout">
+  <div id="list-panel">
+    <div id="list-header">
+      <input id="list-search" type="text" placeholder="🔍 単語・日本語で検索..." oninput="renderList()">
+      <div id="list-actions">
+        <button class="la-btn" onclick="selAll()">全選択</button>
+        <button class="la-btn" onclick="selNone()">全解除</button>
+        <button class="la-btn" onclick="selVowels()">母音のみ</button>
+        <button class="la-btn" onclick="selConsonants()">子音のみ</button>
+        <span id="sel-count">104 / 104</span>
+      </div>
+    </div>
+    <div id="list-body"></div>
+    <div id="start-btn-wrap">
+      <button id="start-btn" onclick="startSelected()">▶ 選択したカードで開始</button>
+    </div>
+  </div>
+  <div id="card-view">
+    <div id="empty-msg">カードが選択されていません。<br>一覧からカードを選んでください。</div>
+    <div class="cw" id="cw" onclick="flipCard()">
+      <div class="ci" id="ci">
+        <div class="cf" id="cf">
+          <div id="fe"></div>
+          <div id="fl"></div>
+          <div class="th">tap to flip</div>
+        </div>
+        <div class="cf" id="cb">
+          <div id="bb"></div>
+          <div id="bl"></div>
+          <div id="bw"></div>
+          <div id="bi"></div>
+          <div id="bj"></div>
+          <button id="sb" onclick="event.stopPropagation();speakWord()">🔊 発音を聞く</button>
+        </div>
+      </div>
+    </div>
+    <div id="controls">
+      <button class="nb" id="pb" onclick="prevCard()">←</button>
+      <button id="flip-btn" onclick="flipCard()">めくる</button>
+      <button class="nb" id="nb" onclick="nextCard()">→</button>
+    </div>
+    <div id="bottom-bar">
+      <button class="ob" id="auto-btn" onclick="toggleAuto()">▶ 自動再生</button>
+      <select id="spd" onchange="updSpd()">
+        <option value="3000">ゆっくり (3秒)</option>
+        <option value="2000" selected>普通 (2秒)</option>
+        <option value="1200">速い (1.2秒)</option>
+      </select>
+      <button class="ob" id="shuf-btn" onclick="toggleShuf()">🔀 シャッフル</button>
+      <button class="ob" id="swap-btn" onclick="toggleSwap()">🔄 表裏を入れ替え</button>
+    </div>
+    <div id="kh">← → キーで移動 ／ Space でめくる ／ L で一覧</div>
+  </div>
+</div>
+<script>
+const D=[
+  {l:"A",c:"#E63946",w:"apple",  p:"/ˈæp.əl/",  j:"リンゴ",    e:"🍎"},
+  {l:"A",c:"#E63946",w:"cat",    p:"/kæt/",      j:"ネコ",      e:"🐱"},
+  {l:"A",c:"#E63946",w:"hand",   p:"/hænd/",     j:"手",        e:"✋"},
+  {l:"A",c:"#E63946",w:"lamp",   p:"/læmp/",     j:"ランプ",    e:"💡"},
+  {l:"E",c:"#2A9D8F",w:"egg",    p:"/ɛɡ/",       j:"タマゴ",    e:"🥚"},
+  {l:"E",c:"#2A9D8F",w:"bed",    p:"/bɛd/",      j:"ベッド",    e:"🛏️"},
+  {l:"E",c:"#2A9D8F",w:"red",    p:"/rɛd/",      j:"赤",        e:"🔴"},
+  {l:"E",c:"#2A9D8F",w:"neck",   p:"/nɛk/",      j:"首",        e:"🦒"},
+  {l:"I",c:"#C9A227",w:"igloo",  p:"/ˈɪɡ.luː/",  j:"イグルー",  e:"🏔️"},
+  {l:"I",c:"#C9A227",w:"bit",    p:"/bɪt/",      j:"少し",      e:"🤏"},
+  {l:"I",c:"#C9A227",w:"fish",   p:"/fɪʃ/",      j:"魚",        e:"🐟"},
+  {l:"I",c:"#C9A227",w:"sit",    p:"/sɪt/",      j:"座る",      e:"🪑"},
+  {l:"O",c:"#F4A261",w:"octopus",p:"/ˈɒk.tə.pəs/",j:"タコ",    e:"🐙"},
+  {l:"O",c:"#F4A261",w:"hot",    p:"/hɒt/",      j:"熱い",      e:"🔥"},
+  {l:"O",c:"#F4A261",w:"top",    p:"/tɒp/",      j:"上",        e:"⬆️"},
+  {l:"O",c:"#F4A261",w:"fox",    p:"/fɒks/",     j:"キツネ",    e:"🦊"},
+  {l:"U",c:"#6D6875",w:"umbrella",p:"/ʌmˈbrɛl.ə/",j:"かさ",    e:"☂️"},
+  {l:"U",c:"#6D6875",w:"cup",    p:"/kʌp/",      j:"カップ",    e:"☕"},
+  {l:"U",c:"#6D6875",w:"sun",    p:"/sʌn/",      j:"太陽",      e:"☀️"},
+  {l:"U",c:"#6D6875",w:"bug",    p:"/bʌɡ/",      j:"虫",        e:"🐛"},
+  {l:"B",c:"#457B9D",w:"ball",   p:"/bɔːl/",     j:"ボール",    e:"⚽"},
+  {l:"B",c:"#457B9D",w:"bird",   p:"/bɜːrd/",    j:"鳥",        e:"🐦"},
+  {l:"B",c:"#457B9D",w:"table",  p:"/ˈteɪ.bəl/", j:"テーブル",  e:"🪑"},
+  {l:"B",c:"#457B9D",w:"crab",   p:"/kræb/",     j:"カニ",      e:"🦀"},
+  {l:"C",c:"#1D3557",w:"cat",    p:"/kæt/",      j:"ネコ",      e:"🐱"},
+  {l:"C",c:"#1D3557",w:"cold",   p:"/koʊld/",    j:"寒い",      e:"🥶"},
+  {l:"C",c:"#1D3557",w:"city",   p:"/ˈsɪt.i/",   j:"都市",      e:"🏙️"},
+  {l:"C",c:"#1D3557",w:"circle", p:"/ˈsɜːr.kəl/",j:"円",        e:"⭕"},
+  {l:"D",c:"#2D6A4F",w:"dog",    p:"/dɒɡ/",      j:"イヌ",      e:"🐶"},
+  {l:"D",c:"#2D6A4F",w:"door",   p:"/dɔːr/",     j:"ドア",      e:"🚪"},
+  {l:"D",c:"#2D6A4F",w:"bed",    p:"/bɛd/",      j:"ベッド",    e:"🛏️"},
+  {l:"D",c:"#2D6A4F",w:"slide",  p:"/slaɪd/",    j:"すべり台",  e:"🛝"},
+  {l:"F",c:"#9B2226",w:"fish",   p:"/fɪʃ/",      j:"魚",        e:"🐟"},
+  {l:"F",c:"#9B2226",w:"fire",   p:"/faɪər/",    j:"火",        e:"🔥"},
+  {l:"F",c:"#9B2226",w:"knife",  p:"/naɪf/",     j:"ナイフ",    e:"🔪"},
+  {l:"F",c:"#9B2226",w:"leaf",   p:"/liːf/",     j:"葉",        e:"🍃"},
+  {l:"G",c:"#386641",w:"goat",   p:"/ɡoʊt/",     j:"ヤギ",      e:"🐐"},
+  {l:"G",c:"#386641",w:"green",  p:"/ɡriːn/",    j:"緑",        e:"💚"},
+  {l:"G",c:"#386641",w:"giant",  p:"/ˈdʒaɪ.ənt/",j:"巨人",      e:"🦣"},
+  {l:"G",c:"#386641",w:"gym",    p:"/dʒɪm/",     j:"体育館",    e:"🏋️"},
+  {l:"H",c:"#BB3E03",w:"hat",    p:"/hæt/",      j:"帽子",      e:"🎩"},
+  {l:"H",c:"#BB3E03",w:"house",  p:"/haʊs/",     j:"家",        e:"🏠"},
+  {l:"H",c:"#BB3E03",w:"behind", p:"/bɪˈhaɪnd/", j:"後ろ",      e:"👀"},
+  {l:"H",c:"#BB3E03",w:"perhaps",p:"/pərˈhæps/", j:"たぶん",    e:"🤔"},
+  {l:"J",c:"#7B2D8B",w:"jump",   p:"/dʒʌmp/",    j:"ジャンプ",  e:"🦘"},
+  {l:"J",c:"#7B2D8B",w:"join",   p:"/dʒɔɪn/",    j:"参加する",  e:"🤝"},
+  {l:"J",c:"#7B2D8B",w:"enjoy",  p:"/ɪnˈdʒɔɪ/", j:"楽しむ",    e:"😄"},
+  {l:"J",c:"#7B2D8B",w:"subject",p:"/ˈsʌb.dʒɪkt/",j:"教科",    e:"📚"},
+  {l:"K",c:"#0D6986",w:"kite",   p:"/kaɪt/",     j:"たこ",      e:"🪁"},
+  {l:"K",c:"#0D6986",w:"king",   p:"/kɪŋ/",      j:"王様",      e:"👑"},
+  {l:"K",c:"#0D6986",w:"book",   p:"/bʊk/",      j:"本",        e:"📖"},
+  {l:"K",c:"#0D6986",w:"black",  p:"/blæk/",     j:"黒",        e:"🖤"},
+  {l:"L",c:"#4A7C59",w:"lion",   p:"/ˈlaɪ.ən/",  j:"ライオン",  e:"🦁"},
+  {l:"L",c:"#4A7C59",w:"light",  p:"/laɪt/",     j:"光",        e:"💡"},
+  {l:"L",c:"#4A7C59",w:"ball",   p:"/bɔːl/",     j:"ボール",    e:"⚽"},
+  {l:"L",c:"#4A7C59",w:"film",   p:"/fɪlm/",     j:"映画",      e:"🎬"},
+  {l:"M",c:"#6B4226",w:"moon",   p:"/muːn/",     j:"月",        e:"🌙"},
+  {l:"M",c:"#6B4226",w:"money",  p:"/ˈmʌn.i/",   j:"お金",      e:"💰"},
+  {l:"M",c:"#6B4226",w:"swim",   p:"/swɪm/",     j:"泳ぐ",      e:"🏊"},
+  {l:"M",c:"#6B4226",w:"hammer", p:"/ˈhæm.ər/",  j:"ハンマー",  e:"🔨"},
+  {l:"N",c:"#3D5A80",w:"night",  p:"/naɪt/",     j:"夜",        e:"🌙"},
+  {l:"N",c:"#3D5A80",w:"nose",   p:"/noʊz/",     j:"鼻",        e:"👃"},
+  {l:"N",c:"#3D5A80",w:"run",    p:"/rʌn/",      j:"走る",      e:"🏃"},
+  {l:"N",c:"#3D5A80",w:"finger", p:"/ˈfɪŋ.ɡər/", j:"指",        e:"☝️"},
+  {l:"P",c:"#D62828",w:"pen",    p:"/pɛn/",      j:"ペン",      e:"🖊️"},
+  {l:"P",c:"#D62828",w:"pink",   p:"/pɪŋk/",     j:"ピンク",    e:"🩷"},
+  {l:"P",c:"#D62828",w:"map",    p:"/mæp/",      j:"地図",      e:"🗺️"},
+  {l:"P",c:"#D62828",w:"happy",  p:"/ˈhæp.i/",   j:"幸せ",      e:"😊"},
+  {l:"Q",c:"#5C4033",w:"queen",  p:"/kwiːn/",    j:"女王",      e:"👑"},
+  {l:"Q",c:"#5C4033",w:"quick",  p:"/kwɪk/",     j:"素早い",    e:"⚡"},
+  {l:"Q",c:"#5C4033",w:"quiet",  p:"/ˈkwaɪ.ət/", j:"静かな",    e:"🤫"},
+  {l:"Q",c:"#5C4033",w:"question",p:"/ˈkwɛs.tʃən/",j:"質問",   e:"❓"},
+  {l:"R",c:"#C77DFF",w:"rain",   p:"/reɪn/",     j:"雨",        e:"🌧️"},
+  {l:"R",c:"#C77DFF",w:"river",  p:"/ˈrɪv.ər/",  j:"川",        e:"🏞️"},
+  {l:"R",c:"#C77DFF",w:"car",    p:"/kɑːr/",     j:"車",        e:"🚗"},
+  {l:"R",c:"#C77DFF",w:"learn",  p:"/lɜːrn/",    j:"学ぶ",      e:"📝"},
+  {l:"S",c:"#40916C",w:"sun",    p:"/sʌn/",      j:"太陽",      e:"☀️"},
+  {l:"S",c:"#40916C",w:"snake",  p:"/sneɪk/",    j:"ヘビ",      e:"🐍"},
+  {l:"S",c:"#40916C",w:"dogs",   p:"/dɒɡz/",     j:"犬たち",    e:"🐕"},
+  {l:"S",c:"#40916C",w:"rose",   p:"/roʊz/",     j:"バラ",      e:"🌹"},
+  {l:"T",c:"#F77F00",w:"tiger",  p:"/ˈtaɪ.ɡər/", j:"トラ",      e:"🐯"},
+  {l:"T",c:"#F77F00",w:"tree",   p:"/triː/",     j:"木",        e:"🌳"},
+  {l:"T",c:"#F77F00",w:"cat",    p:"/kæt/",      j:"ネコ",      e:"🐱"},
+  {l:"T",c:"#F77F00",w:"butter", p:"/ˈbʌt.ər/",  j:"バター",    e:"🧈"},
+  {l:"V",c:"#0096C7",w:"voice",  p:"/vɔɪs/",     j:"声",        e:"🎤"},
+  {l:"V",c:"#0096C7",w:"visit",  p:"/ˈvɪz.ɪt/",  j:"訪問する",  e:"🏃"},
+  {l:"V",c:"#0096C7",w:"river",  p:"/ˈrɪv.ər/",  j:"川",        e:"🏞️"},
+  {l:"V",c:"#0096C7",w:"love",   p:"/lʌv/",      j:"愛",        e:"❤️"},
+  {l:"W",c:"#023E8A",w:"water",  p:"/ˈwɔː.tər/", j:"水",        e:"💧"},
+  {l:"W",c:"#023E8A",w:"wind",   p:"/wɪnd/",     j:"風",        e:"💨"},
+  {l:"W",c:"#023E8A",w:"always", p:"/ˈɔːl.weɪz/",j:"いつも",    e:"🔄"},
+  {l:"W",c:"#023E8A",w:"between",p:"/bɪˈtwiːn/", j:"〜の間",    e:"↔️"},
+  {l:"X",c:"#B5179E",w:"fox",    p:"/fɒks/",     j:"キツネ",    e:"🦊"},
+  {l:"X",c:"#B5179E",w:"box",    p:"/bɒks/",     j:"箱",        e:"📦"},
+  {l:"X",c:"#B5179E",w:"exam",   p:"/ɪɡˈzæm/",   j:"試験",      e:"📝"},
+  {l:"X",c:"#B5179E",w:"exact",  p:"/ɪɡˈzækt/",  j:"正確な",    e:"✅"},
+  {l:"Y",c:"#606C38",w:"yellow", p:"/ˈjɛl.oʊ/",  j:"黄色",      e:"💛"},
+  {l:"Y",c:"#606C38",w:"year",   p:"/jɪər/",     j:"年",        e:"📅"},
+  {l:"Y",c:"#606C38",w:"yes",    p:"/jɛs/",      j:"はい",      e:"✅"},
+  {l:"Y",c:"#606C38",w:"beyond", p:"/bɪˈɒnd/",   j:"〜を超えて",e:"🚀"},
+  {l:"Z",c:"#2B2D42",w:"zebra",  p:"/ˈziː.brə/", j:"シマウマ",  e:"🦓"},
+  {l:"Z",c:"#2B2D42",w:"zero",   p:"/ˈzɪər.oʊ/", j:"ゼロ",      e:"0️⃣"},
+  {l:"Z",c:"#2B2D42",w:"jazz",   p:"/dʒæz/",     j:"ジャズ",    e:"🎷"},
+  {l:"Z",c:"#2B2D42",w:"puzzle", p:"/ˈpʌz.əl/",  j:"パズル",    e:"🧩"},
+];
+const VOWELS=new Set(["A","E","I","O","U"]);
+let sel=new Set(D.map((_,i)=>i));
+let deck=[],pos=0,flipped=false,timer=null,interval=2000,swapped=false,shuffled=false,panelOpen=false;
+
+// VOICE
+let pv=null;
+function gv(){
+  if(pv)return pv;
+  const vs=speechSynthesis.getVoices();
+  for(const fn of[v=>v.name==="Samantha",v=>v.name==="Google US English",v=>v.name.includes("Google")&&v.lang.startsWith("en"),v=>v.lang==="en-US"&&!v.name.toLowerCase().includes("compact"),v=>v.lang==="en-US",v=>v.lang.startsWith("en")]){const m=vs.find(fn);if(m){pv=m;return m;}}
+  return null;
+}
+if("onvoiceschanged"in speechSynthesis)speechSynthesis.onvoiceschanged=()=>{pv=null;gv();};
+gv();setTimeout(()=>{pv=null;gv();},500);
+function mu(t,r){const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=r;const v=gv();if(v)u.voice=v;return u;}
+function speakWord(){if(!("speechSynthesis"in window)||!deck.length)return;speechSynthesis.cancel();speechSynthesis.speak(mu(D[deck[pos]].w,0.6));}
+function speakIdx(i){if(!("speechSynthesis"in window))return;speechSynthesis.cancel();speechSynthesis.speak(mu(D[i].w,0.6));}
+
+// HIGHLIGHT
+function hl(word,letter,color){return word.split("").map((ch,i,a)=>{const hit=ch.toLowerCase()===letter.toLowerCase()&&!a.slice(0,i).some(c=>c.toLowerCase()===letter.toLowerCase());return`<span style="color:${hit?color:"#222"}">${ch}</span>`;}).join("");}
+
+// RENDER
+function render(){
+  if(!deck.length){
+    document.getElementById("cw").style.display="none";
+    document.getElementById("empty-msg").style.display="block";
+    document.getElementById("counter").textContent="0 / 0";
+    document.getElementById("progress-bar").style.width="0%";
+    return;
+  }
+  document.getElementById("cw").style.display="";
+  document.getElementById("empty-msg").style.display="none";
+  const cd=D[deck[pos]];
+  if(!swapped){
+    document.getElementById("fe").style.display="";
+    document.getElementById("fe").textContent=cd.e;
+    document.getElementById("fl").textContent=cd.l;
+    document.getElementById("fl").style.cssText="color:"+cd.c+";font-size:58px;font-weight:900;font-family:Georgia,serif;line-height:1;margin-top:8px";
+    document.getElementById("bb").textContent=cd.l;
+    document.getElementById("bb").style.cssText="color:"+cd.c+";font-size:24px;opacity:0.12";
+    document.getElementById("bl").textContent=cd.l;
+    document.getElementById("bl").style.color=cd.c;
+    document.getElementById("bw").innerHTML=hl(cd.w,cd.l,cd.c);
+    document.getElementById("bw").style.fontSize="";
+    document.getElementById("bi").textContent=cd.p;
+    document.getElementById("bj").textContent=cd.j;
+  }else{
+    document.getElementById("fe").style.display="none";
+    document.getElementById("fl").textContent=cd.w;
+    document.getElementById("fl").style.cssText="color:"+cd.c+";font-size:"+(cd.w.length>6?"32px":"48px")+";font-weight:900;font-family:Georgia,serif;line-height:1;margin-top:8px";
+    document.getElementById("bb").textContent=cd.e;
+    document.getElementById("bb").style.cssText="font-size:44px;opacity:1";
+    document.getElementById("bl").textContent=cd.l;
+    document.getElementById("bl").style.color=cd.c;
+    document.getElementById("bw").innerHTML=cd.e+"　"+cd.j;
+    document.getElementById("bw").style.fontSize="24px";
+    document.getElementById("bi").textContent=cd.p;
+    document.getElementById("bj").textContent="";
+  }
+  document.getElementById("sb").style.background=cd.c;
+  document.getElementById("cf").style.background=`linear-gradient(135deg,white 60%,${cd.c}18)`;
+  document.getElementById("cb").style.borderTop=`5px solid ${cd.c}`;
+  document.getElementById("counter").textContent=`${pos+1} / ${deck.length}`;
+  document.getElementById("progress-bar").style.width=`${((pos+1)/deck.length)*100}%`;
+  document.getElementById("progress-bar").style.background=cd.c;
+  document.getElementById("pb").disabled=pos===0;
+  document.getElementById("nb").disabled=pos===deck.length-1;
+  // sync list
+  document.querySelectorAll(".lr").forEach(r=>r.classList.remove("cur"));
+  const cur=document.querySelector(`.lr[data-i="${deck[pos]}"]`);
+  if(cur){cur.classList.add("cur");cur.scrollIntoView({block:"nearest"});}
+}
+function setFlip(on){flipped=on;document.getElementById("ci").classList.toggle("flipped",on);if(on)setTimeout(speakWord,300);}
+function flipCard(){setFlip(!flipped);}
+function goTo(p){pos=p;setFlip(false);render();}
+function nextCard(){if(pos<deck.length-1)goTo(pos+1);else if(timer)stopAuto();}
+function prevCard(){if(pos>0)goTo(pos-1);}
+
+function buildDeck(){deck=[...sel].sort((a,b)=>a-b);if(shuffled)deck.sort(()=>Math.random()-0.5);pos=0;}
+function startSelected(){if(!sel.size){alert("カードを1枚以上選んでください");return;}buildDeck();setFlip(false);render();if(panelOpen&&window.innerWidth<=640)togglePanel();}
+
+function toggleShuf(){shuffled=!shuffled;document.getElementById("shuf-btn").classList.toggle("on",shuffled);buildDeck();setFlip(false);render();}
+function toggleSwap(){swapped=!swapped;const b=document.getElementById("swap-btn");b.classList.toggle("on",swapped);b.textContent=swapped?"🔄 元に戻す（絵が表）":"🔄 表裏を入れ替え";setFlip(false);render();}
+function updSpd(){interval=parseInt(document.getElementById("spd").value);}
+function toggleAuto(){if(timer)stopAuto();else startAuto();}
+function startAuto(){document.getElementById("auto-btn").textContent="⏸ 停止";document.getElementById("auto-btn").classList.add("on");function step(){setFlip(true);timer=setTimeout(()=>{if(pos<deck.length-1){goTo(pos+1);timer=setTimeout(step,interval);}else stopAuto();},interval);}timer=setTimeout(step,600);}
+function stopAuto(){clearTimeout(timer);timer=null;document.getElementById("auto-btn").textContent="▶ 自動再生";document.getElementById("auto-btn").classList.remove("on");}
+
+function togglePanel(){panelOpen=!panelOpen;document.getElementById("list-panel").classList.toggle("open",panelOpen);const b=document.getElementById("list-toggle-btn");b.classList.toggle("open",panelOpen);b.textContent=panelOpen?"✕ 閉じる":"☰ 一覧";}
+
+function renderList(){
+  const q=document.getElementById("list-search").value.toLowerCase();
+  const body=document.getElementById("list-body");
+  body.innerHTML="";
+  [...new Set(D.map(c=>c.l))].forEach(letter=>{
+    const cards=D.map((c,i)=>({...c,i})).filter(c=>c.l===letter).filter(c=>!q||c.w.toLowerCase().includes(q)||c.j.includes(q));
+    if(!cards.length)return;
+    const color=cards[0].c;
+    const allOn=cards.every(c=>sel.has(c.i));
+    const someOn=cards.some(c=>sel.has(c.i));
+    const grp=document.createElement("div");grp.className="lg";
+    const hdr=document.createElement("div");hdr.className="lg-hdr";
+    hdr.innerHTML=`<span class="g-ltr" style="color:${color}">${letter}</span><span class="g-typ">${VOWELS.has(letter)?"母音":"子音"}</span><span class="g-tog" onclick="togGrp('${letter}',event)">${allOn?"☑ 全解除":someOn?"◐ 全選択":"☐ 全選択"}</span>`;
+    grp.appendChild(hdr);
+    cards.forEach(c=>{
+      const row=document.createElement("div");row.className="lr"+(deck[pos]===c.i?" cur":"");row.dataset.i=c.i;
+      const on=sel.has(c.i);
+      row.innerHTML=`<input type="checkbox" ${on?"checked":""} onchange="togOne(${c.i})" onclick="event.stopPropagation()"><span class="lr-emoji">${c.e}</span><span class="lr-word" style="color:${on?"white":"rgba(255,255,255,0.35)"}">${c.w}</span><span class="lr-jp">${c.j}</span><button class="lr-play" onclick="event.stopPropagation();speakIdx(${c.i})">🔊</button>`;
+      row.addEventListener("click",()=>{const p=deck.indexOf(c.i);if(p>=0)goTo(p);});
+      grp.appendChild(row);
+    });
+    body.appendChild(grp);
+  });
+  updCount();
+}
+function togOne(i){sel.has(i)?sel.delete(i):sel.add(i);renderList();}
+function togGrp(letter,e){e.stopPropagation();const ids=D.map((c,i)=>c.l===letter?i:-1).filter(i=>i>=0);const allOn=ids.every(i=>sel.has(i));ids.forEach(i=>allOn?sel.delete(i):sel.add(i));renderList();}
+function selAll(){D.forEach((_,i)=>sel.add(i));renderList();}
+function selNone(){sel.clear();renderList();}
+function selVowels(){sel.clear();D.forEach((c,i)=>{if(VOWELS.has(c.l))sel.add(i);});renderList();}
+function selConsonants(){sel.clear();D.forEach((c,i)=>{if(!VOWELS.has(c.l))sel.add(i);});renderList();}
+function updCount(){document.getElementById("sel-count").textContent=`${sel.size} / ${D.length} 選択中`;}
+
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT")return;
+  if(e.key==="ArrowRight")nextCard();
+  else if(e.key==="ArrowLeft")prevCard();
+  else if(e.key===" "){e.preventDefault();flipCard();}
+  else if(e.key.toLowerCase()==="l")togglePanel();
+});
+
+buildDeck();render();renderList();
+</script>
+</body>
+</html>
